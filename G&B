@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>G&B Pencil Insurance (Offline)</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f4f4f4;padding:20px;}
+.card{max-width:700px;margin:auto;background:white;padding:20px;border-radius:10px;box-shadow:0 0 10px rgba(0,0,0,0.15);}
+h1{text-align:center;margin-bottom:20px;}
+input, select{width:100%;padding:10px;margin:5px 0;border-radius:8px;border:1px solid #ccc;}
+button{width:100%;padding:12px;margin-top:10px;border:none;border-radius:8px;background:#4CAF50;color:white;font-size:16px;cursor:pointer;}
+table{width:100%;border-collapse:collapse;margin-top:20px;}
+th, td{border:1px solid #ccc;padding:10px;text-align:left;}
+th{background:#eee;}
+tr.pending{background-color:#fdd;}
+.hidden{display:none;}
+</style>
+</head>
+<body>
+
+<!-- Agency Login / Sign-Up -->
+<div class="card" id="agencyCard">
+<h1>Agency Login / Sign Up</h1>
+<input type="text" id="agencyName" placeholder="Agency Name">
+<input type="text" id="ownerName" placeholder="Owner Name">
+<input type="text" id="coOwnerName" placeholder="Co-Owner Name (optional)">
+<button id="agencySignUpBtn">Sign Up / Login</button>
+</div>
+
+<!-- Dashboard -->
+<div class="card hidden" id="dashboardCard">
+<h1>Agency Dashboard</h1>
+<p>Agency: <span id="displayAgencyName"></span></p>
+<p>Owners: <span id="displayOwners"></span></p>
+
+<h2>Add / Update Student</h2>
+<input type="text" id="studentName" placeholder="Student Name">
+<select id="consentStatus">
+  <option value="Yes">Consent: Yes</option>
+  <option value="No">Consent: No</option>
+</select>
+<select id="paymentStatus">
+  <option value="Paid">Payment: Paid</option>
+  <option value="Pending">Payment: Pending</option>
+</select>
+<select id="paymentType">
+  <option value="Cash">Cash</option>
+  <option value="Other">Other</option>
+</select>
+<input type="date" id="datePayment">
+<input type="number" id="pencilsClaimed" placeholder="Pencils Claimed" min="0">
+<input type="text" id="notes" placeholder="Notes">
+<button onclick="addOrUpdateStudent()">Add / Update Student</button>
+<button onclick="printTable()">Print Table</button>
+
+<h2>Students</h2>
+<table id="studentTable">
+<thead>
+<tr>
+<th>Student Name</th>
+<th>Consent Status</th>
+<th>Payment Status</th>
+<th>Payment Type</th>
+<th>Date of Payment</th>
+<th>Pencils Claimed</th>
+<th>Notes</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+
+<script>
+// Agency login
+const agencySignUpBtn = document.getElementById('agencySignUpBtn');
+agencySignUpBtn.addEventListener('click', () => {
+  const agency = document.getElementById('agencyName').value.trim();
+  const owner = document.getElementById('ownerName').value.trim();
+  const coOwner = document.getElementById('coOwnerName').value.trim();
+  if(!agency || !owner) { alert("Enter agency and owner name."); return; }
+  localStorage.setItem('agency', JSON.stringify({agency, owner, coOwner}));
+  document.getElementById('displayAgencyName').textContent = agency;
+  document.getElementById('displayOwners').textContent = owner + (coOwner ? ', ' + coOwner : '');
+  document.getElementById('agencyCard').classList.add('hidden');
+  document.getElementById('dashboardCard').classList.remove('hidden');
+});
+
+// Student tracker
+let students = JSON.parse(localStorage.getItem('students')) || [];
+
+function displayStudents() {
+  const tbody = document.querySelector('#studentTable tbody');
+  tbody.innerHTML = '';
+  students.forEach((s, index) => {
+    const tr = document.createElement('tr');
+    if(s.paymentStatus === 'Pending') tr.classList.add('pending');
+    tr.innerHTML = `
+      <td>${s.name}</td>
+      <td>${s.consentStatus}</td>
+      <td>${s.paymentStatus}</td>
+      <td>${s.paymentType}</td>
+      <td>${s.datePayment}</td>
+      <td>${s.pencilsClaimed}</td>
+      <td>${s.notes}</td>
+      <td><button onclick="removeStudent(${index})">Remove</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function addOrUpdateStudent() {
+  const name = document.getElementById('studentName').value.trim();
+  if(!name) { alert("Enter a student name."); return; }
+  const consentStatus = document.getElementById('consentStatus').value;
+  const paymentStatus = document.getElementById('paymentStatus').value;
+  const paymentType = document.getElementById('paymentType').value;
+  const datePayment = document.getElementById('datePayment').value;
+  const pencilsClaimed = document.getElementById('pencilsClaimed').value || 0;
+  const notes = document.getElementById('notes').value;
+
+  const existingIndex = students.findIndex(s => s.name === name);
+  const studentData = {name, consentStatus, paymentStatus, paymentType, datePayment, pencilsClaimed, notes};
+
+  if(existingIndex > -1) students[existingIndex] = studentData;
+  else students.push(studentData);
+
+  localStorage.setItem('students', JSON.stringify(students));
+  displayStudents();
+  document.querySelectorAll('input, select').forEach(i => i.value = '');
+}
+
+function removeStudent(index) {
+  students.splice(index, 1);
+  localStorage.setItem('students', JSON.stringify(students));
+  displayStudents();
+}
+
+function printTable() { window.print(); }
+
+// Load saved agency info
+const savedAgency = JSON.parse(localStorage.getItem('agency'));
+if(savedAgency) {
+  document.getElementById('displayAgencyName').textContent = savedAgency.agency;
+  document.getElementById('displayOwners').textContent = savedAgency.owner + (savedAgency.coOwner ? ', ' + savedAgency.coOwner : '');
+  document.getElementById('agencyCard').classList.add('hidden');
+  document.getElementById('dashboardCard').classList.remove('hidden');
+}
+
+// Initialize student table
+displayStudents();
+</script>
+
+</body>
+</html>
